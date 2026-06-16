@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: manual-sync-python
+  namespace: {{ .Values.namespace }}
+  annotations:
+    # This hook forces Helm to run this job immediately during install/upgrade
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: sync-worker
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command: ["python", "/app/sync.py"]
+        env:
+        - name: GL_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: sync-credentials
+              key: GL_TOKEN
+        - name: KC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: sync-credentials
+              key: KC_CLIENT_SECRET
+        volumeMounts:
+        - name: script-volume
+          mountPath: /app
+      volumes:
+      - name: script-volume
+        configMap:
+          name: gitlab-keycloak-sync-script

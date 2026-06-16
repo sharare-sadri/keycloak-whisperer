@@ -1,0 +1,19 @@
+namespace: gitlab
+
+image:
+  # Updated to your air-gapped private registry mirror
+  repository: docker.io/library/python
+  tag: "3.11-slim"
+  pullPolicy: IfNotPresent
+
+cronjob:
+  name: gitlab-group-sync
+  schedule: "*/5 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+
+# Plaintext values placed here will be automatically encoded into the Secret template
+credentials:
+  keycloakClientSecret: "your_keycloak_client_secret"
+  gitlabToken: "your_gitlab_private_token"
+

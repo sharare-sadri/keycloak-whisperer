@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Values.cronjob.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  schedule: {{ .Values.cronjob.schedule | quote }}
+  successfulJobsHistoryLimit: {{ .Values.cronjob.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.cronjob.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: sync-worker
+            image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+            imagePullPolicy: {{ .Values.image.pullPolicy }}
+            command: ["python", "/app/sync.py"]
+            env:
+            - name: GL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sync-credentials
+                  key: GL_TOKEN
+            - name: KC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: sync-credentials
+                  key: KC_CLIENT_SECRET
+            volumeMounts:
+            - name: script-volume
+              mountPath: /app
+          volumes:
+          - name: script-volume
+            configMap:
+              name: gitlab-keycloak-sync-script
